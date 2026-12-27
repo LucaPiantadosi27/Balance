@@ -1,0 +1,14 @@
+// Balance PostgreSQL schema.
+// Phase 1 initializes Prisma only. The 12 core tables land in the next backend PR:
+// users, workspaces, workspace_members, workspace_invitations, accounts, categories,
+// transactions, transaction_splits, settlements, subscriptions, reminders, budgets.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
