@@ -1,0 +1,43 @@
+<balance-auth-layout>
+  <balance-card class="w-full max-w-md" [elevated]="true">
+    <h1 class="text-2xl font-semibold tracking-tight">Invito a uno spazio</h1>
+
+    @if (loading() || accepting()) {
+      <div class="mt-6">
+        <balance-skeleton-loader label="Verifica invito in corso" />
+      </div>
+    } @else if (!isAuthenticated()) {
+      <p class="mt-3 text-sm leading-6 text-[var(--text-secondary)]">
+        Accedi o registrati per accettare l'invito. Dopo l'accesso tornerai automaticamente a questa
+        pagina.
+      </p>
+      <div class="mt-6 flex flex-col gap-3">
+        <a
+          class="touch-target inline-flex items-center justify-center rounded-xl bg-[var(--color-accent)] px-4 text-sm font-semibold text-[var(--color-on-accent)]"
+          [routerLink]="loginLink()"
+          [queryParams]="{ returnUrl: returnUrl() }"
+        >
+          Accedi per continuare
+        </a>
+        <a
+          class="touch-target inline-flex items-center justify-center rounded-xl border border-[var(--border-subtle)] px-4 text-sm font-semibold"
+          [routerLink]="registerLink()"
+          [queryParams]="{ returnUrl: returnUrl() }"
+        >
+          Crea un account
+        </a>
+      </div>
+    } @else if (error(); as message) {
+      <div class="mt-6">
+        <balance-error-state title="Invito non accettato" [message]="message" (retry)="accept()" />
+      </div>
+    } @else {
+      <p class="mt-3 text-sm leading-6 text-[var(--text-secondary)]">
+        Sei autenticato. Puoi accettare l'invito e aprire lo spazio condiviso.
+      </p>
+      <div class="mt-6">
+        <balance-button (click)="accept()">Accetta invito</balance-button>
+      </div>
+    }
+  </balance-card>
+</balance-auth-layout>

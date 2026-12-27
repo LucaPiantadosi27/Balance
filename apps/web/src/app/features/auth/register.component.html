@@ -1,0 +1,105 @@
+<balance-auth-layout>
+  <balance-card class="w-full max-w-md" [elevated]="true">
+    <h1 class="text-2xl font-semibold tracking-tight">Crea un account</h1>
+    <p class="mt-2 text-sm leading-6 text-[var(--text-secondary)]">
+      Registrati per avere subito il tuo spazio personale.
+    </p>
+
+    <form class="mt-6 flex flex-col gap-4" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div>
+        <label class="mb-1 block text-sm font-medium" for="register-name">Nome</label>
+        <input
+          id="register-name"
+          type="text"
+          autocomplete="name"
+          class="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3"
+          formControlName="name"
+          [attr.aria-invalid]="fieldError('name') ? 'true' : null"
+          [attr.aria-describedby]="fieldError('name') ? 'register-name-error' : null"
+        />
+        @if (fieldError('name'); as error) {
+          <p id="register-name-error" class="mt-1 text-sm text-[var(--color-expense)]" role="alert">
+            {{ error }}
+          </p>
+        }
+      </div>
+
+      <div>
+        <label class="mb-1 block text-sm font-medium" for="register-email">Email</label>
+        <input
+          id="register-email"
+          type="email"
+          autocomplete="email"
+          class="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3"
+          formControlName="email"
+          [attr.aria-invalid]="fieldError('email') ? 'true' : null"
+          [attr.aria-describedby]="fieldError('email') ? 'register-email-error' : null"
+        />
+        @if (fieldError('email'); as error) {
+          <p id="register-email-error" class="mt-1 text-sm text-[var(--color-expense)]" role="alert">
+            {{ error }}
+          </p>
+        }
+      </div>
+
+      <div>
+        <label class="mb-1 block text-sm font-medium" for="register-password">Password</label>
+        <input
+          id="register-password"
+          type="password"
+          autocomplete="new-password"
+          class="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3"
+          formControlName="password"
+          [attr.aria-invalid]="fieldError('password') ? 'true' : null"
+          [attr.aria-describedby]="fieldError('password') ? 'register-password-error' : null"
+        />
+        @if (fieldError('password'); as error) {
+          <p id="register-password-error" class="mt-1 text-sm text-[var(--color-expense)]" role="alert">
+            {{ error }}
+          </p>
+        }
+      </div>
+
+      <div>
+        <label class="mb-1 block text-sm font-medium" for="register-confirm">Conferma password</label>
+        <input
+          id="register-confirm"
+          type="password"
+          autocomplete="new-password"
+          class="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3"
+          formControlName="confirmPassword"
+          [attr.aria-invalid]="fieldError('confirmPassword') || confirmMismatch() ? 'true' : null"
+          [attr.aria-describedby]="
+            fieldError('confirmPassword') || confirmMismatch() ? 'register-confirm-error' : null
+          "
+        />
+        @if (fieldError('confirmPassword'); as error) {
+          <p id="register-confirm-error" class="mt-1 text-sm text-[var(--color-expense)]" role="alert">
+            {{ error }}
+          </p>
+        } @else if (confirmMismatch()) {
+          <p id="register-confirm-error" class="mt-1 text-sm text-[var(--color-expense)]" role="alert">
+            Le password non coincidono.
+          </p>
+        }
+      </div>
+
+      @if (formError(); as error) {
+        <p class="text-sm text-[var(--color-expense)]" role="alert">{{ error }}</p>
+      }
+
+      <balance-button type="submit" [loading]="submitting()">Registrati</balance-button>
+    </form>
+
+    <p class="mt-5 text-sm text-[var(--text-secondary)]">
+      Hai già un account?
+      <a
+        class="font-semibold text-[var(--color-accent)] underline-offset-2 hover:underline"
+        routerLink="/login"
+        queryParamsHandling="preserve"
+      >
+        Accedi
+      </a>
+    </p>
+  </balance-card>
+</balance-auth-layout>

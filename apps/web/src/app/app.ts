@@ -1,12 +1,11 @@
-import { Component, signal } from '@angular/core';
-import { APP_NAME, DEFAULT_CURRENCY } from '@balance/shared';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { RouterOutlet } from '@angular/router';
 
 @Component({
   selector: 'balance-root',
+  imports: [RouterOutlet],
   templateUrl: './app.html',
   styleUrl: './app.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class App {
-  protected readonly title = signal(APP_NAME);
-  protected readonly currency = signal(DEFAULT_CURRENCY);
-}
+export class App {}
