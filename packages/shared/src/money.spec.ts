@@ -4,9 +4,12 @@ import {
   addCents,
   allocateByPercentages,
   assertSplitInvariant,
+  centsFromBigInt,
+  centsToBigInt,
   centsToMajor,
   formatCents,
   majorToCents,
+  optionalCentsFromBigInt,
   splitEqual,
   subtractCents,
 } from './money.js';
@@ -54,5 +57,13 @@ describe('money helpers', () => {
 
   it('rejects splits that do not add up', () => {
     expect(() => assertSplitInvariant(100, [40, 40])).toThrow(MoneyError);
+  });
+
+  it('serializes bigint cents as JSON-safe integers', () => {
+    expect(centsFromBigInt(1234n)).toBe(1234);
+    expect(centsToBigInt(1234)).toBe(1234n);
+    expect(optionalCentsFromBigInt(null)).toBeNull();
+    expect(() => centsFromBigInt(BigInt(Number.MAX_SAFE_INTEGER) + 1n)).toThrow(MoneyError);
+    expect(JSON.stringify({ amountCents: centsFromBigInt(9900n) })).toBe('{"amountCents":9900}');
   });
 });

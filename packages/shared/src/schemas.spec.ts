@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_ITALIAN_CATEGORIES } from './categories.js';
 import { TransactionType, WorkspaceRole } from './enums.js';
-import { amountCentsSchema, transactionTypeSchema, workspaceRoleSchema } from './schemas.js';
+import { hasWorkspaceRole } from './roles.js';
+import {
+  amountCentsSchema,
+  createWorkspaceSchema,
+  loginSchema,
+  registerSchema,
+  transactionTypeSchema,
+  workspaceRoleSchema,
+} from './schemas.js';
 
 describe('shared schemas', () => {
   it('accepts SRS workspace roles and transaction types', () => {
@@ -10,5 +19,45 @@ describe('shared schemas', () => {
 
   it('rejects fractional cents', () => {
     expect(() => amountCentsSchema.parse(10.25)).toThrow();
+  });
+
+  it('normalizes register and login emails', () => {
+    expect(
+      registerSchema.parse({
+        email: '  Luca@Example.COM ',
+        password: 'password1',
+        name: 'Luca',
+      }).email,
+    ).toBe('luca@example.com');
+    expect(loginSchema.parse({ email: 'Gaia@Example.COM', password: 'x' }).email).toBe(
+      'gaia@example.com',
+    );
+  });
+
+  it('requires a workspace name on create', () => {
+    expect(createWorkspaceSchema.parse({ name: ' Casa ' }).name).toBe('Casa');
+    expect(() => createWorkspaceSchema.parse({ name: '' })).toThrow();
+  });
+});
+
+describe('workspace roles and default categories', () => {
+  it('enforces VIEWER < MEMBER < ADMIN < OWNER', () => {
+    expect(hasWorkspaceRole(WorkspaceRole.VIEWER, WorkspaceRole.MEMBER)).toBe(false);
+    expect(hasWorkspaceRole(WorkspaceRole.MEMBER, WorkspaceRole.VIEWER)).toBe(true);
+    expect(hasWorkspaceRole(WorkspaceRole.ADMIN, WorkspaceRole.ADMIN)).toBe(true);
+    expect(hasWorkspaceRole(WorkspaceRole.OWNER, WorkspaceRole.ADMIN)).toBe(true);
+  });
+
+  it('exposes the Italian default category preset', () => {
+    expect(DEFAULT_ITALIAN_CATEGORIES.map((category) => category.name)).toEqual([
+      'Casa',
+      'Alimentari',
+      'Trasporti',
+      'Tempo libero',
+      'Salute',
+      'Utenze',
+      'Stipendio',
+      'Altro',
+    ]);
   });
 });

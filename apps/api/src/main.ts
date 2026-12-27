@@ -3,14 +3,13 @@ import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { APP_NAME } from '@balance/shared';
 import { AppModule } from './app.module.js';
+import { configureApp } from './common/http/configure-app.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   const port = Number(process.env.PORT ?? 3000);
-  const corsOrigin = process.env.CORS_ORIGIN ?? 'http://localhost:4200';
 
-  app.setGlobalPrefix('api/v1');
-  app.enableCors({ origin: corsOrigin, credentials: true });
+  configureApp(app);
 
   if (process.env.NODE_ENV !== 'production') {
     const swaggerConfig = new DocumentBuilder()
@@ -18,6 +17,7 @@ async function bootstrap() {
       .setDescription('Personal and shared finance API')
       .setVersion('1.0')
       .addBearerAuth()
+      .addCookieAuth('refresh_token')
       .build();
     const document = SwaggerModule.createDocument(app, swaggerConfig);
     SwaggerModule.setup('api/docs', app, document);

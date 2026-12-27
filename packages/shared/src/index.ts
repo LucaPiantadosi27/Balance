@@ -16,17 +16,42 @@ export {
 export {
   accountTypeSchema,
   amountCentsSchema,
+  authSessionSchema,
   budgetPeriodSchema,
   categoryKindSchema,
+  createInvitationSchema,
+  createWorkspaceSchema,
   currencyCodeSchema,
+  emailSchema,
+  loginSchema,
+  passwordSchema,
+  personNameSchema,
   positiveAmountCentsSchema,
+  registerSchema,
   reminderPrioritySchema,
   splitShareTypeSchema,
   subscriptionFrequencySchema,
   transactionStatusSchema,
   transactionTypeSchema,
+  updateWorkspaceMemberSchema,
+  updateWorkspaceSchema,
+  userProfileSchema,
+  uuidSchema,
   workspaceRoleSchema,
+  workspaceSummarySchema,
   workspaceTypeSchema,
+} from './schemas.js';
+
+export type {
+  AuthSession,
+  CreateInvitationInput,
+  CreateWorkspaceInput,
+  LoginInput,
+  RegisterInput,
+  UpdateWorkspaceInput,
+  UpdateWorkspaceMemberInput,
+  UserProfile,
+  WorkspaceSummary,
 } from './schemas.js';
 
 export {
@@ -35,12 +60,20 @@ export {
   allocateByPercentages,
   assertCents,
   assertSplitInvariant,
+  centsFromBigInt,
+  centsToBigInt,
   centsToMajor,
   formatCents,
   majorToCents,
   negateCents,
+  optionalCentsFromBigInt,
   splitEqual,
   subtractCents,
 } from './money.js';
 
 export type { EqualSplitShare } from './money.js';
+
+export { DEFAULT_ITALIAN_CATEGORIES } from './categories.js';
+export type { DefaultCategoryPreset } from './categories.js';
+
+export { WORKSPACE_ROLE_RANK, hasWorkspaceRole } from './roles.js';

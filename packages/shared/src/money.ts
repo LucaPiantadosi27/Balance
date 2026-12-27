@@ -14,6 +14,34 @@ export function assertCents(value: number, label = 'amountCents'): asserts value
   }
 }
 
+/**
+ * Convert a persisted BIGINT cent amount into a JSON-safe integer number.
+ * API DTOs always expose cents as `number`, never as `bigint`.
+ */
+export function centsFromBigInt(value: bigint, label = 'amountCents'): number {
+  if (value > BigInt(Number.MAX_SAFE_INTEGER) || value < BigInt(Number.MIN_SAFE_INTEGER)) {
+    throw new MoneyError(`${label} exceeds the safe integer range`);
+  }
+  const cents = Number(value);
+  assertCents(cents, label);
+  return cents;
+}
+
+export function centsToBigInt(value: number, label = 'amountCents'): bigint {
+  assertCents(value, label);
+  return BigInt(value);
+}
+
+export function optionalCentsFromBigInt(
+  value: bigint | null | undefined,
+  label = 'amountCents',
+): number | null {
+  if (value === null || value === undefined) {
+    return null;
+  }
+  return centsFromBigInt(value, label);
+}
+
 export function addCents(left: number, right: number): number {
   assertCents(left, 'left');
   assertCents(right, 'right');

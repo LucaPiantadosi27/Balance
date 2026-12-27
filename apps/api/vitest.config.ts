@@ -8,5 +8,8 @@ export default defineConfig({
     globals: true,
     root: './',
     include: ['**/*.spec.ts'],
+    exclude: ['**/node_modules/**', '**/dist/**', '**/*.e2e-spec.ts'],
+    setupFiles: ['./test/setup-env.ts'],
+    fileParallelism: false,
   },
 });
