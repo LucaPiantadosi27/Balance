@@ -8,6 +8,7 @@ import {
 import { DashboardStore } from '../../core/dashboard/dashboard.store';
 import { SharedStore } from '../../core/shared/shared.store';
 import { WorkspaceStore } from '../../core/workspaces/workspace.store';
+import { UpcomingPreviewComponent } from './upcoming-preview.component';
 import { AmountDisplayComponent } from '../../shared/ui/amount-display/amount-display.component';
 import { BadgeComponent } from '../../shared/ui/badge/badge.component';
 import { CardComponent } from '../../shared/ui/card/card.component';
@@ -32,6 +33,7 @@ import {
     AmountDisplayComponent,
     BadgeComponent,
     EchartsComponent,
+    UpcomingPreviewComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -141,6 +143,10 @@ import {
           </balance-card>
         </div>
       }
+
+      <div class="mb-6">
+        <balance-upcoming-preview />
+      </div>
 
       <div class="grid gap-4 lg:grid-cols-2">
         @if (isShared()) {
