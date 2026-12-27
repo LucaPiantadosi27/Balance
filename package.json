@@ -1,0 +1,30 @@
+{
+  "name": "balance",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Balance — personal and shared finance monorepo",
+  "packageManager": "pnpm@10.33.4",
+  "engines": {
+    "node": "^22.22.3 || ^24.15.0 || >=26.0.0",
+    "pnpm": ">=10.0.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@parcel/watcher",
+      "@prisma/engines",
+      "esbuild",
+      "lmdb",
+      "msgpackr-extract",
+      "prisma"
+    ]
+  },
+  "scripts": {
+    "lint": "pnpm -r --if-present lint",
+    "typecheck": "pnpm --filter @balance/shared build && pnpm -r --if-present typecheck",
+    "build": "pnpm -r --if-present build",
+    "test": "pnpm --filter @balance/shared build && pnpm -r --if-present test",
+    "dev:api": "pnpm --filter @balance/api start:dev",
+    "dev:web": "pnpm --filter @balance/web start",
+    "prisma:generate": "pnpm --filter @balance/api prisma:generate"
+  }
+}
