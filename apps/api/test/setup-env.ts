@@ -10,3 +10,5 @@ process.env.JWT_ACCESS_TTL ??= '15m';
 process.env.JWT_REFRESH_TTL ??= '7d';
 process.env.APP_URL ??= 'http://localhost:4200';
 process.env.CORS_ORIGIN ??= 'http://localhost:4200';
+process.env.NODE_ENV ??= 'test';
+process.env.BULLMQ_ENABLED ??= 'false';
