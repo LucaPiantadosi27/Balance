@@ -13,6 +13,7 @@ import { AuthStore } from '../core/auth/auth.store';
 import { QuickAddService } from '../core/layout/quick-add.service';
 import { ThemeService } from '../core/theme/theme.service';
 import { WorkspaceSwitcherComponent } from '../core/workspaces/workspace-switcher.component';
+import { QuickAddFormComponent } from '../features/transactions/quick-add-form.component';
 import { ButtonComponent } from '../shared/ui/button/button.component';
 import { ModalComponent } from '../shared/ui/modal/modal.component';
 
@@ -31,6 +32,7 @@ interface NavItem {
     WorkspaceSwitcherComponent,
     ButtonComponent,
     ModalComponent,
+    QuickAddFormComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './shell-layout.component.html',

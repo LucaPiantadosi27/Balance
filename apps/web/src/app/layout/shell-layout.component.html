@@ -133,33 +133,9 @@
 
 <balance-modal
   title="Nuova spesa"
-  description="Il modulo di inserimento rapido sarà collegato alle transazioni nella Fase 2."
+  description="Inserimento rapido: importo, categoria e salvataggio. Scorciatoia da tastiera: N."
   [open]="quickAdd.isOpen()"
   (closed)="closeQuickAdd()"
 >
-  <form class="flex flex-col gap-4" aria-describedby="quick-add-help">
-    <p id="quick-add-help" class="text-sm leading-6 text-[var(--text-secondary)]">
-      Scorciatoia da tastiera: premi <kbd class="rounded border border-[var(--border-subtle)] px-1">n</kbd>
-      quando non stai scrivendo in un campo.
-    </p>
-    <div>
-      <label class="mb-1 block text-sm font-medium" for="quick-add-amount">Importo</label>
-      <input
-        id="quick-add-amount"
-        class="tabular-nums w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3"
-        placeholder="0,00"
-        disabled
-      />
-    </div>
-    <div>
-      <label class="mb-1 block text-sm font-medium" for="quick-add-description">Descrizione</label>
-      <input
-        id="quick-add-description"
-        class="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3"
-        placeholder="Es. Spesa al supermercato"
-        disabled
-      />
-    </div>
-    <balance-button type="button" [disabled]="true">Salva (disponibile in Fase 2)</balance-button>
-  </form>
+  <balance-quick-add-form />
 </balance-modal>
