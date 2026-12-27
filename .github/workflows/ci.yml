@@ -140,6 +140,12 @@ jobs:
           done
           curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8080/ | grep -x 200
 
+      - name: Dump Compose diagnostics
+        if: failure()
+        run: |
+          docker compose --profile app ps
+          docker compose --profile app logs --no-color
+
       - name: Stop full stack
         if: always()
         run: docker compose --profile app down -v

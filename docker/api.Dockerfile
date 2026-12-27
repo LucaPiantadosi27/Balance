@@ -17,6 +17,9 @@ FROM deps AS build
 COPY tsconfig.base.json ./
 COPY packages/shared packages/shared
 COPY apps/api apps/api
+# BullMQ 6 treats ioredis as an optional peer. The API enables BullMQ whenever
+# REDIS_URL is set, so the runtime image must include ioredis.
+RUN pnpm --filter @balance/api add ioredis@5
 RUN pnpm --filter @balance/shared build
 RUN pnpm --filter @balance/api build
 
