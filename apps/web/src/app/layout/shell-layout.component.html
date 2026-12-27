@@ -1,0 +1,141 @@
+<div class="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+  <aside
+    class="fixed inset-y-0 left-0 z-30 hidden w-72 flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-5 lg:flex"
+  >
+    <div class="mb-5 flex items-center gap-3 px-1">
+      <span
+        class="flex h-10 w-10 items-center justify-center rounded-2xl bg-[var(--color-accent)] text-sm font-bold text-[var(--color-on-accent)]"
+        aria-hidden="true"
+      >
+        B
+      </span>
+      <div>
+        <p class="text-lg font-semibold tracking-tight">{{ appName }}</p>
+        <p class="text-xs text-[var(--text-muted)]">Finanze personali e condivise</p>
+      </div>
+    </div>
+
+    <balance-workspace-switcher />
+
+    <nav class="mt-6 flex flex-1 flex-col gap-1" aria-label="Navigazione principale">
+      @for (item of desktopNav; track item.path) {
+        <a
+          [routerLink]="item.path"
+          routerLinkActive="bg-[var(--color-accent-soft)] text-[var(--color-accent)]"
+          class="touch-target flex items-center rounded-xl px-3 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-canvas)]"
+        >
+          {{ item.label }}
+        </a>
+      }
+    </nav>
+
+    <balance-button class="mt-4" (click)="openQuickAdd()">+ Nuova spesa</balance-button>
+
+    <div class="mt-4 flex items-center gap-2">
+      <button
+        type="button"
+        class="touch-target inline-flex flex-1 items-center justify-center rounded-xl border border-[var(--border-subtle)] text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-canvas)]"
+        (click)="toggleTheme()"
+        [attr.aria-label]="isDark() ? 'Attiva tema chiaro' : 'Attiva tema scuro'"
+      >
+        {{ isDark() ? 'Tema chiaro' : 'Tema scuro' }}
+      </button>
+      <div class="relative">
+        <button
+          type="button"
+          class="touch-target inline-flex h-11 w-11 items-center justify-center rounded-full bg-[var(--color-accent-soft)] text-sm font-semibold text-[var(--color-accent)]"
+          [attr.aria-expanded]="userMenuOpen()"
+          aria-haspopup="menu"
+          aria-label="Menu utente"
+          (click)="toggleUserMenu()"
+        >
+          {{ userInitial() }}
+        </button>
+        @if (userMenuOpen()) {
+          <div
+            class="absolute bottom-12 right-0 z-40 w-48 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-2 shadow-[var(--shadow-elevated)]"
+            role="menu"
+          >
+            <p class="truncate px-3 py-2 text-sm text-[var(--text-secondary)]">
+              {{ user()?.name || 'Utente' }}
+            </p>
+            <a
+              routerLink="/settings"
+              role="menuitem"
+              class="touch-target flex items-center rounded-xl px-3 text-sm text-[var(--text-primary)] hover:bg-[var(--bg-canvas)]"
+              (click)="userMenuOpen.set(false)"
+            >
+              Impostazioni
+            </a>
+            <button
+              type="button"
+              role="menuitem"
+              class="touch-target flex w-full items-center rounded-xl px-3 text-left text-sm text-[var(--color-expense)] hover:bg-[var(--bg-canvas)]"
+              (click)="logout()"
+            >
+              Esci
+            </button>
+          </div>
+        }
+      </div>
+    </div>
+  </aside>
+
+  <div class="lg:pl-72">
+    <header
+      class="sticky top-0 z-20 flex items-center gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 lg:hidden"
+    >
+      <div class="min-w-0 flex-1">
+        <balance-workspace-switcher />
+      </div>
+      <button
+        type="button"
+        class="touch-target inline-flex items-center justify-center rounded-xl border border-[var(--border-subtle)] px-3 text-sm font-medium text-[var(--text-secondary)]"
+        (click)="toggleTheme()"
+        [attr.aria-label]="isDark() ? 'Attiva tema chiaro' : 'Attiva tema scuro'"
+      >
+        {{ isDark() ? 'Chiaro' : 'Scuro' }}
+      </button>
+    </header>
+
+    <main id="contenuto-principale" class="px-4 py-5 pb-36 lg:px-8 lg:py-8 lg:pb-8">
+      <router-outlet />
+    </main>
+  </div>
+
+  <nav
+    class="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 lg:hidden"
+    aria-label="Navigazione mobile"
+  >
+    <div class="grid grid-cols-5 items-end gap-1">
+      @for (item of mobileNav; track item.path; let index = $index) {
+        @if (index === 2) {
+          <button
+            type="button"
+            class="touch-target mx-auto -mt-6 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--color-accent)] text-2xl font-semibold text-[var(--color-on-accent)] shadow-[var(--shadow-elevated)]"
+            aria-label="Aggiunta rapida"
+            (click)="openQuickAdd()"
+          >
+            +
+          </button>
+        }
+        <a
+          [routerLink]="item.path"
+          routerLinkActive="text-[var(--color-accent)]"
+          class="touch-target flex flex-col items-center justify-center rounded-xl px-1 text-[11px] font-medium text-[var(--text-secondary)]"
+        >
+          {{ item.mobileLabel }}
+        </a>
+      }
+    </div>
+  </nav>
+</div>
+
+<balance-modal
+  title="Nuova spesa"
+  description="Inserimento rapido: importo, categoria e salvataggio. Scorciatoia da tastiera: N."
+  [open]="quickAdd.isOpen()"
+  (closed)="closeQuickAdd()"
+>
+  <balance-quick-add-form />
+</balance-modal>

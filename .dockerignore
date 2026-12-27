@@ -1,0 +1,14 @@
+.git
+.github
+.angular
+.idea
+.vscode
+**/node_modules
+**/dist
+**/coverage
+**/.env
+**/.env.local
+**/*.md
+!README.md
+docs
+docker-compose.yml

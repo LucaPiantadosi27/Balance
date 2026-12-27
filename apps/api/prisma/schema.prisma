@@ -1,0 +1,357 @@
+// Balance PostgreSQL schema — 12 core tables from docs/architecture/srs-architettura-db.md
+// plus refresh_tokens for JWT refresh rotation and revocation.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum WorkspaceType {
+  PERSONAL
+  SHARED
+}
+
+enum WorkspaceRole {
+  OWNER
+  ADMIN
+  MEMBER
+  VIEWER
+}
+
+enum AccountType {
+  CHECKING
+  CARD
+  CASH
+  SAVINGS
+  OTHER
+}
+
+enum CategoryKind {
+  INCOME
+  EXPENSE
+}
+
+enum TransactionType {
+  INCOME
+  EXPENSE
+  TRANSFER
+}
+
+enum TransactionStatus {
+  CONFIRMED
+  PLANNED
+  CANCELLED
+}
+
+enum SplitShareType {
+  EQUAL
+  PERCENTAGE
+  EXACT
+}
+
+enum SubscriptionFrequency {
+  WEEKLY
+  MONTHLY
+  QUARTERLY
+  YEARLY
+  CUSTOM
+}
+
+enum ReminderPriority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum BudgetPeriod {
+  MONTHLY
+  YEARLY
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  email        String   @unique
+  passwordHash String
+  name         String
+  avatarUrl    String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  createdWorkspaces   Workspace[]           @relation("WorkspaceCreator")
+  memberships         WorkspaceMember[]
+  invitationsSent     WorkspaceInvitation[] @relation("InvitationInviter")
+  refreshTokens       RefreshToken[]
+  createdTransactions Transaction[]         @relation("TransactionCreator")
+  paidTransactions    Transaction[]         @relation("TransactionPayer")
+  transactionSplits   TransactionSplit[]
+  settlementsFrom     Settlement[]          @relation("SettlementFrom")
+  settlementsTo       Settlement[]          @relation("SettlementTo")
+  settlementsCreated  Settlement[]          @relation("SettlementCreator")
+  paidSubscriptions   Subscription[]        @relation("SubscriptionPayer")
+  assignedReminders   Reminder[]            @relation("ReminderAssignee")
+
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+model Workspace {
+  id          String        @id @default(uuid()) @db.Uuid
+  name        String
+  type        WorkspaceType
+  currency    String        @default("EUR") @db.VarChar(3)
+  color       String
+  icon        String
+  createdById String        @db.Uuid
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  createdBy     User                   @relation("WorkspaceCreator", fields: [createdById], references: [id])
+  members       WorkspaceMember[]
+  invitations   WorkspaceInvitation[]
+  accounts      Account[]
+  categories    Category[]
+  transactions  Transaction[]
+  settlements   Settlement[]
+  subscriptions Subscription[]
+  reminders     Reminder[]
+  budgets       Budget[]
+
+  @@index([createdById])
+  @@map("workspaces")
+}
+
+model WorkspaceMember {
+  id          String        @id @default(uuid()) @db.Uuid
+  workspaceId String        @db.Uuid
+  userId      String        @db.Uuid
+  role        WorkspaceRole
+  joinedAt    DateTime      @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, userId])
+  @@index([userId])
+  @@map("workspace_members")
+}
+
+model WorkspaceInvitation {
+  id          String        @id @default(uuid()) @db.Uuid
+  workspaceId String        @db.Uuid
+  email       String?
+  role        WorkspaceRole
+  token       String        @unique
+  invitedById String        @db.Uuid
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  createdAt   DateTime      @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  invitedBy User      @relation("InvitationInviter", fields: [invitedById], references: [id])
+
+  @@index([workspaceId])
+  @@map("workspace_invitations")
+}
+
+model Account {
+  id                   String      @id @default(uuid()) @db.Uuid
+  workspaceId          String      @db.Uuid
+  name                 String
+  type                 AccountType
+  initialBalanceCents  BigInt
+  currency             String      @default("EUR") @db.VarChar(3)
+  isArchived           Boolean     @default(false)
+  createdAt            DateTime    @default(now())
+  updatedAt            DateTime    @updatedAt
+
+  workspace            Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  transactions         Transaction[] @relation("TransactionAccount")
+  transferTransactions Transaction[] @relation("TransactionTransferAccount")
+  subscriptions        Subscription[]
+
+  @@index([workspaceId])
+  @@map("accounts")
+}
+
+model Category {
+  id          String       @id @default(uuid()) @db.Uuid
+  workspaceId String       @db.Uuid
+  parentId    String?      @db.Uuid
+  name        String
+  kind        CategoryKind
+  icon        String
+  color       String
+  isArchived  Boolean      @default(false)
+
+  workspace     Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  parent        Category?      @relation("CategoryTree", fields: [parentId], references: [id])
+  children      Category[]     @relation("CategoryTree")
+  transactions  Transaction[]
+  subscriptions Subscription[]
+  budgets       Budget[]
+
+  @@index([workspaceId, kind])
+  @@map("categories")
+}
+
+model Transaction {
+  id                 String            @id @default(uuid()) @db.Uuid
+  workspaceId        String            @db.Uuid
+  accountId          String            @db.Uuid
+  transferAccountId  String?           @db.Uuid
+  categoryId         String?           @db.Uuid
+  createdById        String            @db.Uuid
+  paidByUserId       String?           @db.Uuid
+  type               TransactionType
+  status             TransactionStatus @default(CONFIRMED)
+  amountCents        BigInt
+  currency           String            @default("EUR") @db.VarChar(3)
+  description        String
+  notes              String?
+  paymentMethod      String?
+  occurredAt         DateTime
+  subscriptionId     String?           @db.Uuid
+  occurrenceDate     DateTime?         @db.Date
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  workspace       Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  account         Account            @relation("TransactionAccount", fields: [accountId], references: [id])
+  transferAccount Account?           @relation("TransactionTransferAccount", fields: [transferAccountId], references: [id])
+  category        Category?          @relation(fields: [categoryId], references: [id])
+  createdBy       User               @relation("TransactionCreator", fields: [createdById], references: [id])
+  paidBy          User?              @relation("TransactionPayer", fields: [paidByUserId], references: [id])
+  subscription    Subscription?      @relation(fields: [subscriptionId], references: [id])
+  splits          TransactionSplit[]
+
+  @@index([workspaceId, occurredAt])
+  @@index([workspaceId, categoryId])
+  @@index([workspaceId, accountId])
+  @@map("transactions")
+}
+
+model TransactionSplit {
+  id            String         @id @default(uuid()) @db.Uuid
+  transactionId String         @db.Uuid
+  userId        String         @db.Uuid
+  shareType     SplitShareType
+  percentage    Decimal?       @db.Decimal(5, 2)
+  amountCents   BigInt
+
+  transaction Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([transactionId, userId])
+  @@map("transaction_splits")
+}
+
+model Settlement {
+  id          String   @id @default(uuid()) @db.Uuid
+  workspaceId String   @db.Uuid
+  fromUserId  String   @db.Uuid
+  toUserId    String   @db.Uuid
+  amountCents BigInt
+  currency    String   @default("EUR") @db.VarChar(3)
+  note        String?
+  settledAt   DateTime
+  createdById String   @db.Uuid
+  createdAt   DateTime @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  fromUser  User      @relation("SettlementFrom", fields: [fromUserId], references: [id])
+  toUser    User      @relation("SettlementTo", fields: [toUserId], references: [id])
+  createdBy User      @relation("SettlementCreator", fields: [createdById], references: [id])
+
+  @@index([workspaceId, settledAt])
+  @@map("settlements")
+}
+
+model Subscription {
+  id                     String                 @id @default(uuid()) @db.Uuid
+  workspaceId            String                 @db.Uuid
+  accountId              String?                @db.Uuid
+  categoryId             String?                @db.Uuid
+  paidByUserId           String?                @db.Uuid
+  name                   String
+  amountCents            BigInt
+  currency               String                 @default("EUR") @db.VarChar(3)
+  frequency              SubscriptionFrequency
+  intervalDays           Int?
+  startDate              DateTime               @db.Date
+  nextRenewalDate        DateTime               @db.Date
+  endDate                DateTime?              @db.Date
+  autoCreateTransaction  Boolean                @default(false)
+  remindDaysBefore       Int                    @default(3)
+  isActive               Boolean                @default(true)
+  createdAt              DateTime               @default(now())
+  updatedAt              DateTime               @updatedAt
+
+  workspace    Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  account      Account?      @relation(fields: [accountId], references: [id])
+  category     Category?     @relation(fields: [categoryId], references: [id])
+  paidBy       User?         @relation("SubscriptionPayer", fields: [paidByUserId], references: [id])
+  transactions Transaction[]
+
+  @@index([workspaceId, nextRenewalDate])
+  @@map("subscriptions")
+}
+
+model Reminder {
+  id                   String           @id @default(uuid()) @db.Uuid
+  workspaceId          String           @db.Uuid
+  assignedToUserId     String?          @db.Uuid
+  title                String
+  description          String?
+  dueAt                DateTime
+  priority             ReminderPriority @default(MEDIUM)
+  amountCents          BigInt?
+  recurrenceRule       String?
+  completedAt          DateTime?
+  remindBeforeMinutes  Int?
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+
+  workspace  Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  assignedTo User?     @relation("ReminderAssignee", fields: [assignedToUserId], references: [id])
+
+  @@index([workspaceId, dueAt])
+  @@map("reminders")
+}
+
+model Budget {
+  id               String       @id @default(uuid()) @db.Uuid
+  workspaceId      String       @db.Uuid
+  categoryId       String?      @db.Uuid
+  period           BudgetPeriod
+  amountCents      BigInt
+  rollover         Boolean      @default(false)
+  alertThresholds  Int[]        @default([50, 80, 100])
+  startsAt         DateTime
+  endsAt           DateTime?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  category  Category? @relation(fields: [categoryId], references: [id])
+
+  @@index([workspaceId, categoryId])
+  @@map("budgets")
+}

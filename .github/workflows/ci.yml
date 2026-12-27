@@ -1,0 +1,151 @@
+name: CI
+
+on:
+  push:
+    branches: [main, development]
+  pull_request:
+    branches: [main, development]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  quality:
+    name: Lint, typecheck, build, test
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: balance
+          POSTGRES_PASSWORD: balance_dev_password
+          POSTGRES_DB: balance
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U balance -d balance"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://balance:balance_dev_password@localhost:5432/balance?schema=public
+      REDIS_URL: redis://localhost:6379
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.24.0
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma client
+        run: pnpm --filter @balance/api prisma:generate
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Build
+        run: pnpm build
+
+      - name: Test
+        run: pnpm test
+
+      - name: API e2e
+        run: pnpm --filter @balance/api test:e2e
+
+  docker:
+    name: Docker image builds
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build API image
+        run: docker build -f docker/api.Dockerfile -t balance-api:ci .
+
+      - name: Build web image
+        run: docker build -f docker/web.Dockerfile -t balance-web:ci .
+
+  compose:
+    name: Full-stack Compose smoke
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Copy environment
+        run: cp .env.example .env
+
+      - name: Start full stack
+        run: docker compose --profile app up -d --build
+
+      - name: Wait for API and web
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:3000/api/v1/health >/dev/null \
+              && curl -fsS http://127.0.0.1:8080/api/v1/health >/dev/null \
+              && curl -fsS http://127.0.0.1:8080/ >/dev/null; then
+              exit 0
+            fi
+            sleep 5
+          done
+          docker compose --profile app ps
+          docker compose --profile app logs
+          exit 1
+
+      - name: Smoke test auth and workspace APIs
+        run: |
+          set -euo pipefail
+          curl -fsS http://127.0.0.1:3000/api/v1/health
+          curl -fsS http://127.0.0.1:8080/api/v1/health
+          curl -fsS -D /tmp/login.headers -c /tmp/balance.jar -o /tmp/login.json \
+            -H 'Content-Type: application/json' \
+            -d '{"email":"luca@balance.local","password":"Password123!"}' \
+            http://127.0.0.1:8080/api/v1/auth/login
+          grep -i 'set-cookie:.*refresh_token=.*HttpOnly' /tmp/login.headers
+          ACCESS_TOKEN=$(python3 -c "import json; body=json.load(open('/tmp/login.json')); assert body.get('accessToken'); print(body['accessToken'], end='')")
+          curl -fsS -b /tmp/balance.jar -c /tmp/balance.jar -o /tmp/refresh.json \
+            -X POST http://127.0.0.1:8080/api/v1/auth/refresh
+          ACCESS_TOKEN=$(python3 -c "import json; body=json.load(open('/tmp/refresh.json')); assert body.get('accessToken'); print(body['accessToken'], end='')")
+          curl -fsS -H "Authorization: Bearer ${ACCESS_TOKEN}" -o /tmp/workspaces.json \
+            http://127.0.0.1:8080/api/v1/workspaces
+          WORKSPACE_ID=$(python3 -c "import json; body=json.load(open('/tmp/workspaces.json')); assert isinstance(body, list) and body and body[0].get('id'); print(body[0]['id'], end='')")
+          for path in accounts categories transactions balances dashboard; do
+            curl -fsS -H "Authorization: Bearer ${ACCESS_TOKEN}" \
+              "http://127.0.0.1:8080/api/v1/workspaces/${WORKSPACE_ID}/${path}" >/dev/null
+          done
+          curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8080/ | grep -x 200
+
+      - name: Dump Compose diagnostics
+        if: failure()
+        run: |
+          docker compose --profile app ps
+          docker compose --profile app logs --no-color
+
+      - name: Stop full stack
+        if: always()
+        run: docker compose --profile app down -v
