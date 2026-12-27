@@ -19,6 +19,10 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/invite.component').then((m) => m.InviteComponent),
   },
   {
+    path: 'invites/:token',
+    redirectTo: 'invite/:token',
+  },
+  {
     path: '',
     canActivate: [authGuard],
     loadComponent: () =>

@@ -6,3 +6,5 @@ export { EmptyStateComponent } from './empty-state/empty-state.component';
 export { ErrorStateComponent } from './error-state/error-state.component';
 export { ModalComponent } from './modal/modal.component';
 export { SkeletonLoaderComponent } from './skeleton-loader/skeleton-loader.component';
+export { EchartsComponent } from './echarts/echarts.component';
+export { PageHeaderComponent } from './page-header/page-header.component';
