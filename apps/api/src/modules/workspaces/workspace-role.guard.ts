@@ -1,11 +1,12 @@
 import {
+  BadRequestException,
   CanActivate,
   ExecutionContext,
   ForbiddenException,
   Injectable,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { hasWorkspaceRole, type WorkspaceRole } from '@balance/shared';
+import { hasWorkspaceRole, uuidSchema, type WorkspaceRole } from '@balance/shared';
 import type { Request } from 'express';
 import type { AuthenticatedUser } from '../../common/auth/authenticated-user.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
@@ -44,6 +45,10 @@ export class WorkspaceRoleGuard implements CanActivate {
 
     if (!user || typeof workspaceId !== 'string' || workspaceId.length === 0) {
       throw new ForbiddenException('Workspace membership required');
+    }
+
+    if (!uuidSchema.safeParse(workspaceId).success) {
+      throw new BadRequestException('workspaceId must be a valid UUID');
     }
 
     const membership = await this.prisma.workspaceMember.findUnique({

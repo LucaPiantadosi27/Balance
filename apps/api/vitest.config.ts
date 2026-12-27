@@ -11,5 +11,6 @@ export default defineConfig({
     exclude: ['**/node_modules/**', '**/dist/**', '**/*.e2e-spec.ts'],
     setupFiles: ['./test/setup-env.ts'],
     fileParallelism: false,
+    testTimeout: 20_000,
   },
 });

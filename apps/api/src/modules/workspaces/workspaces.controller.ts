@@ -5,6 +5,7 @@ import {
   Get,
   HttpCode,
   Param,
+  ParseUUIDPipe,
   Patch,
   Post,
   Req,
@@ -82,7 +83,10 @@ export class WorkspacesController {
   @UseGuards(WorkspaceRoleGuard)
   @RequireWorkspaceRole(WorkspaceRole.VIEWER)
   @ApiOkResponse({ type: WorkspaceSummaryDto })
-  getById(@Param('workspaceId') workspaceId: string, @Req() request: WorkspaceRequest) {
+  getById(
+    @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
+    @Req() request: WorkspaceRequest,
+  ) {
     return this.workspacesService.getById(workspaceId, request.workspaceMembership!.role);
   }
 
@@ -91,7 +95,7 @@ export class WorkspacesController {
   @RequireWorkspaceRole(WorkspaceRole.ADMIN)
   @ApiOkResponse({ type: WorkspaceSummaryDto })
   update(
-    @Param('workspaceId') workspaceId: string,
+    @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
     @Req() request: WorkspaceRequest,
     @Body(new ZodValidationPipe(updateWorkspaceSchema)) body: UpdateWorkspaceDto,
   ) {
@@ -106,7 +110,7 @@ export class WorkspacesController {
   @UseGuards(WorkspaceRoleGuard)
   @RequireWorkspaceRole(WorkspaceRole.VIEWER)
   @ApiOkResponse({ type: WorkspaceMemberDto, isArray: true })
-  listMembers(@Param('workspaceId') workspaceId: string) {
+  listMembers(@Param('workspaceId', ParseUUIDPipe) workspaceId: string) {
     return this.workspacesService.listMembers(workspaceId);
   }
 
@@ -115,8 +119,8 @@ export class WorkspacesController {
   @RequireWorkspaceRole(WorkspaceRole.ADMIN)
   @ApiOkResponse({ type: WorkspaceMemberDto })
   updateMember(
-    @Param('workspaceId') workspaceId: string,
-    @Param('memberId') memberId: string,
+    @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
+    @Param('memberId', ParseUUIDPipe) memberId: string,
     @Req() request: WorkspaceRequest,
     @Body(new ZodValidationPipe(updateWorkspaceMemberSchema)) body: UpdateWorkspaceMemberDto,
   ) {
@@ -133,8 +137,8 @@ export class WorkspacesController {
   @UseGuards(WorkspaceRoleGuard)
   @RequireWorkspaceRole(WorkspaceRole.ADMIN)
   removeMember(
-    @Param('workspaceId') workspaceId: string,
-    @Param('memberId') memberId: string,
+    @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
+    @Param('memberId', ParseUUIDPipe) memberId: string,
     @Req() request: WorkspaceRequest,
   ) {
     return this.workspacesService.removeMember(
@@ -149,7 +153,7 @@ export class WorkspacesController {
   @RequireWorkspaceRole(WorkspaceRole.ADMIN)
   @ApiCreatedResponse({ type: InvitationDto })
   createInvitation(
-    @Param('workspaceId') workspaceId: string,
+    @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: WorkspaceRequest,
     @Body(new ZodValidationPipe(createInvitationSchema)) body: CreateInvitationDto,
@@ -166,7 +170,7 @@ export class WorkspacesController {
   @UseGuards(WorkspaceRoleGuard)
   @RequireWorkspaceRole(WorkspaceRole.ADMIN)
   @ApiOkResponse({ type: InvitationDto, isArray: true })
-  listInvitations(@Param('workspaceId') workspaceId: string) {
+  listInvitations(@Param('workspaceId', ParseUUIDPipe) workspaceId: string) {
     return this.workspacesService.listInvitations(workspaceId);
   }
 }

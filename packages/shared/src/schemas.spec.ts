@@ -10,6 +10,11 @@ import {
   transactionTypeSchema,
   workspaceRoleSchema,
 } from './schemas.js';
+import {
+  createAccountSchema,
+  createTransactionSchema,
+  listTransactionsQuerySchema,
+} from './contracts.js';
 
 describe('shared schemas', () => {
   it('accepts SRS workspace roles and transaction types', () => {
@@ -37,6 +42,25 @@ describe('shared schemas', () => {
   it('requires a workspace name on create', () => {
     expect(createWorkspaceSchema.parse({ name: ' Casa ' }).name).toBe('Casa');
     expect(() => createWorkspaceSchema.parse({ name: '' })).toThrow();
+  });
+
+  it('parses Phase 2 account, transaction, and pagination contracts', () => {
+    expect(
+      createAccountSchema.parse({
+        name: ' Conto ',
+        type: 'CHECKING',
+        initialBalanceCents: 0,
+      }).name,
+    ).toBe('Conto');
+    expect(
+      createTransactionSchema.parse({
+        type: TransactionType.EXPENSE,
+        amountCents: 1250,
+        accountId: '11111111-1111-4111-8111-111111111111',
+        description: 'Spesa',
+      }).amountCents,
+    ).toBe(1250);
+    expect(listTransactionsQuerySchema.parse({})).toEqual({ page: 1, pageSize: 25 });
   });
 });
 

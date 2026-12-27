@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
@@ -149,6 +150,14 @@ export class WorkspacesService {
     actorRole: WorkspaceRole,
     input: CreateInvitationInput,
   ) {
+    const workspace = await this.prisma.workspace.findUnique({ where: { id: workspaceId } });
+    if (!workspace) {
+      throw new NotFoundException('Workspace not found');
+    }
+    if (workspace.type === WorkspaceType.PERSONAL) {
+      throw new BadRequestException('Invitations are not allowed on PERSONAL workspaces');
+    }
+
     const role = input.role ?? WorkspaceRole.MEMBER;
     if (role === WorkspaceRole.OWNER) {
       throw new ForbiddenException('Invitations cannot grant the OWNER role');
@@ -210,31 +219,47 @@ export class WorkspacesService {
       throw new ForbiddenException('Invitation email does not match the authenticated user');
     }
 
-    const existing = await this.prisma.workspaceMember.findUnique({
-      where: {
-        workspaceId_userId: {
-          workspaceId: invitation.workspaceId,
-          userId: user.id,
-        },
-      },
-    });
-    if (existing) {
-      throw new ConflictException('Already a member of this workspace');
-    }
-
     const membership = await this.prisma.$transaction(async (tx) => {
-      const created = await tx.workspaceMember.create({
+      const now = new Date();
+      const claimed = await tx.workspaceInvitation.updateMany({
+        where: {
+          id: invitation.id,
+          acceptedAt: null,
+          expiresAt: { gt: now },
+        },
+        data: { acceptedAt: now },
+      });
+
+      if (claimed.count !== 1) {
+        const current = await tx.workspaceInvitation.findUnique({ where: { id: invitation.id } });
+        if (!current) {
+          throw new NotFoundException('Invitation not found');
+        }
+        if (current.acceptedAt) {
+          throw new ConflictException('Invitation already accepted');
+        }
+        throw new ConflictException('Invitation expired');
+      }
+
+      const existing = await tx.workspaceMember.findUnique({
+        where: {
+          workspaceId_userId: {
+            workspaceId: invitation.workspaceId,
+            userId: user.id,
+          },
+        },
+      });
+      if (existing) {
+        throw new ConflictException('Already a member of this workspace');
+      }
+
+      return tx.workspaceMember.create({
         data: {
           workspaceId: invitation.workspaceId,
           userId: user.id,
           role: invitation.role,
         },
       });
-      await tx.workspaceInvitation.update({
-        where: { id: invitation.id },
-        data: { acceptedAt: new Date() },
-      });
-      return created;
     });
 
     const workspace = await this.prisma.workspace.findUniqueOrThrow({
@@ -326,7 +351,7 @@ export class WorkspacesService {
       email: invitation.email,
       role: invitation.role,
       token: invitation.token,
-      inviteUrl: `${appUrl}/invites/${invitation.token}`,
+      inviteUrl: `${appUrl}/invite/${invitation.token}`,
       expiresAt: invitation.expiresAt.toISOString(),
       acceptedAt: invitation.acceptedAt ? invitation.acceptedAt.toISOString() : null,
       createdAt: invitation.createdAt.toISOString(),

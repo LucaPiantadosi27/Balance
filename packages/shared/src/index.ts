@@ -77,3 +77,60 @@ export { DEFAULT_ITALIAN_CATEGORIES } from './categories.js';
 export type { DefaultCategoryPreset } from './categories.js';
 
 export { WORKSPACE_ROLE_RANK, hasWorkspaceRole } from './roles.js';
+
+export {
+  computeTransactionSplits,
+  remainderIndexForSplits,
+} from './splits.js';
+export type { ComputedSplit, SplitParticipantInput } from './splits.js';
+
+export { computeAccountBalanceCents, simplifyDebts } from './balances.js';
+export type { BalanceMemberInput, SuggestedTransfer } from './balances.js';
+
+export {
+  booleanQuerySchema,
+  createAccountSchema,
+  createCategorySchema,
+  createSettlementSchema,
+  createTransactionSchema,
+  dashboardQuerySchema,
+  isoDateTimeSchema,
+  listAccountsQuerySchema,
+  listCategoriesQuerySchema,
+  listTransactionsQuerySchema,
+  transactionSplitInputSchema,
+  updateAccountSchema,
+  updateCategorySchema,
+  updateTransactionSchema,
+} from './contracts.js';
+
+export type {
+  AccountDto,
+  BalanceMemberDto,
+  BalanceTransferDto,
+  CashflowPointDto,
+  CategoryDto,
+  CreateAccountInput,
+  CreateCategoryInput,
+  CreateSettlementInput,
+  CreateTransactionInput,
+  DashboardKpisDto,
+  DashboardQuery,
+  DashboardSummaryDto,
+  ExpensesByCategoryDto,
+  ListAccountsQuery,
+  ListCategoriesQuery,
+  ListTransactionsQuery,
+  SettlementDto,
+  TransactionAccountRefDto,
+  TransactionCategoryRefDto,
+  TransactionDto,
+  TransactionListDto,
+  TransactionPartyDto,
+  TransactionSplitDto,
+  TransactionSplitInput,
+  UpdateAccountInput,
+  UpdateCategoryInput,
+  UpdateTransactionInput,
+  WorkspaceBalancesDto,
+} from './contracts.js';

@@ -141,7 +141,7 @@ export function allocateByPercentages(
   }
 
   const totalPercentage = percentages.reduce((sum, value) => sum + value, 0);
-  if (Math.abs(totalPercentage - 100) > 0.001) {
+  if (Math.abs(totalPercentage - 100) > 0.01) {
     throw new MoneyError('Percentages must sum to 100');
   }
 

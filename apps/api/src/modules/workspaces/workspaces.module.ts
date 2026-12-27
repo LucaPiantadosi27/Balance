@@ -8,5 +8,6 @@ import { WorkspacesService } from './workspaces.service.js';
   imports: [AuthModule],
   controllers: [WorkspacesController],
   providers: [WorkspacesService, WorkspaceRoleGuard],
+  exports: [WorkspaceRoleGuard],
 })
 export class WorkspacesModule {}
