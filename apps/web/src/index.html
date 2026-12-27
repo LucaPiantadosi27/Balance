@@ -1,14 +1,28 @@
 <!doctype html>
 <html lang="it">
-<head>
-  <meta charset="utf-8">
-  <title>Balance</title>
-  <base href="/">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#020617">
-  <link rel="icon" type="image/x-icon" href="favicon.ico">
-</head>
-<body class="bg-slate-950">
-  <balance-root></balance-root>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <title>Balance</title>
+    <base href="/" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0f766e" />
+    <link rel="icon" type="image/x-icon" href="favicon.ico" />
+    <script>
+      (function () {
+        try {
+          var stored = localStorage.getItem('balance.theme');
+          var theme =
+            stored === 'dark' || stored === 'light'
+              ? stored
+              : window.matchMedia('(prefers-color-scheme: dark)').matches
+                ? 'dark'
+                : 'light';
+          document.documentElement.setAttribute('data-theme', theme);
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <balance-root></balance-root>
+  </body>
 </html>
