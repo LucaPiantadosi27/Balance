@@ -113,7 +113,7 @@ export class InvitationDto {
   @ApiProperty()
   token!: string;
 
-  @ApiProperty({ example: 'http://localhost:4200/invites/abc' })
+  @ApiProperty({ example: 'http://localhost:4200/invite/abc' })
   inviteUrl!: string;
 
   @ApiProperty()

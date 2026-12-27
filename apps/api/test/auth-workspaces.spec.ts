@@ -119,7 +119,8 @@ describe.skipIf(!hasDatabase)('Auth and workspaces integration', () => {
       .send({ role: WorkspaceRole.VIEWER })
       .expect(201);
 
-    expect(invitation.body.inviteUrl).toContain(`/invites/${invitation.body.token}`);
+    expect(invitation.body.inviteUrl).toContain(`/invite/${invitation.body.token}`);
+    expect(invitation.body.inviteUrl).not.toContain(`/invites/${invitation.body.token}`);
 
     await request(app.getHttpServer())
       .post(`/api/v1/workspaces/invitations/${invitation.body.token}/accept`)
