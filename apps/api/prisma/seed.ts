@@ -1,7 +1,10 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 import {
   AccountType,
+  BudgetPeriod,
+  ReminderPriority,
   SplitShareType,
+  SubscriptionFrequency,
   TransactionStatus,
   TransactionType,
   WorkspaceRole,
@@ -223,6 +226,179 @@ async function seedDemoSharedWorkspace(lucaId: string, gaiaId: string): Promise<
       },
     });
   }
+
+  const utilities = await prisma.category.findFirst({
+    where: { workspaceId: workspace.id, name: 'Utenze' },
+  });
+  const leisure = await prisma.category.findFirst({
+    where: { workspaceId: workspace.id, name: 'Tempo libero' },
+  });
+  const home = await prisma.category.findFirst({
+    where: { workspaceId: workspace.id, name: 'Casa' },
+  });
+
+  await upsertSubscription({
+    workspaceId: workspace.id,
+    name: 'Netflix',
+    accountId: checking.id,
+    categoryId: leisure?.id ?? null,
+    paidByUserId: lucaId,
+    amountCents: 1_299,
+    frequency: SubscriptionFrequency.MONTHLY,
+    startDate: new Date('2026-01-05T00:00:00.000Z'),
+    nextRenewalDate: new Date('2027-01-05T00:00:00.000Z'),
+    autoCreateTransaction: false,
+  });
+  await upsertSubscription({
+    workspaceId: workspace.id,
+    name: 'Affitto',
+    accountId: checking.id,
+    categoryId: home?.id ?? null,
+    paidByUserId: lucaId,
+    amountCents: 80_000,
+    frequency: SubscriptionFrequency.MONTHLY,
+    startDate: new Date('2026-01-01T00:00:00.000Z'),
+    nextRenewalDate: new Date('2027-01-01T00:00:00.000Z'),
+    autoCreateTransaction: true,
+  });
+  await upsertSubscription({
+    workspaceId: workspace.id,
+    name: 'Assicurazione casa',
+    accountId: checking.id,
+    categoryId: utilities?.id ?? null,
+    paidByUserId: lucaId,
+    amountCents: 24_000,
+    frequency: SubscriptionFrequency.YEARLY,
+    startDate: new Date('2026-03-15T00:00:00.000Z'),
+    nextRenewalDate: new Date('2027-03-15T00:00:00.000Z'),
+    autoCreateTransaction: false,
+  });
+
+  await upsertReminder({
+    workspaceId: workspace.id,
+    title: 'Pagare affitto',
+    assignedToUserId: lucaId,
+    dueAt: new Date('2027-01-01T09:00:00.000Z'),
+    priority: ReminderPriority.HIGH,
+    amountCents: 80_000,
+    remindBeforeMinutes: 1_440,
+  });
+  await upsertReminder({
+    workspaceId: workspace.id,
+    title: 'Rinnovare Netflix',
+    assignedToUserId: gaiaId,
+    dueAt: new Date('2027-01-05T09:00:00.000Z'),
+    priority: ReminderPriority.MEDIUM,
+    amountCents: 1_299,
+    remindBeforeMinutes: 180,
+  });
+
+  await upsertBudget({
+    workspaceId: workspace.id,
+    categoryId: groceries?.id ?? null,
+    period: BudgetPeriod.MONTHLY,
+    amountCents: 40_000,
+  });
+  await upsertBudget({
+    workspaceId: workspace.id,
+    categoryId: null,
+    period: BudgetPeriod.YEARLY,
+    amountCents: 2_400_000,
+  });
+}
+
+async function upsertSubscription(input: {
+  workspaceId: string;
+  name: string;
+  accountId: string;
+  categoryId: string | null;
+  paidByUserId: string;
+  amountCents: number;
+  frequency: SubscriptionFrequency;
+  startDate: Date;
+  nextRenewalDate: Date;
+  autoCreateTransaction: boolean;
+}): Promise<void> {
+  const existing = await prisma.subscription.findFirst({
+    where: { workspaceId: input.workspaceId, name: input.name },
+  });
+  if (existing) {
+    return;
+  }
+  await prisma.subscription.create({
+    data: {
+      workspaceId: input.workspaceId,
+      accountId: input.accountId,
+      categoryId: input.categoryId,
+      paidByUserId: input.paidByUserId,
+      name: input.name,
+      amountCents: BigInt(input.amountCents),
+      currency: 'EUR',
+      frequency: input.frequency,
+      startDate: input.startDate,
+      nextRenewalDate: input.nextRenewalDate,
+      autoCreateTransaction: input.autoCreateTransaction,
+      remindDaysBefore: 3,
+      isActive: true,
+    },
+  });
+}
+
+async function upsertReminder(input: {
+  workspaceId: string;
+  title: string;
+  assignedToUserId: string;
+  dueAt: Date;
+  priority: ReminderPriority;
+  amountCents: number;
+  remindBeforeMinutes: number;
+}): Promise<void> {
+  const existing = await prisma.reminder.findFirst({
+    where: { workspaceId: input.workspaceId, title: input.title },
+  });
+  if (existing) {
+    return;
+  }
+  await prisma.reminder.create({
+    data: {
+      workspaceId: input.workspaceId,
+      assignedToUserId: input.assignedToUserId,
+      title: input.title,
+      dueAt: input.dueAt,
+      priority: input.priority,
+      amountCents: BigInt(input.amountCents),
+      remindBeforeMinutes: input.remindBeforeMinutes,
+    },
+  });
+}
+
+async function upsertBudget(input: {
+  workspaceId: string;
+  categoryId: string | null;
+  period: BudgetPeriod;
+  amountCents: number;
+}): Promise<void> {
+  const existing = await prisma.budget.findFirst({
+    where: {
+      workspaceId: input.workspaceId,
+      categoryId: input.categoryId,
+      period: input.period,
+    },
+  });
+  if (existing) {
+    return;
+  }
+  await prisma.budget.create({
+    data: {
+      workspaceId: input.workspaceId,
+      categoryId: input.categoryId,
+      period: input.period,
+      amountCents: BigInt(input.amountCents),
+      rollover: false,
+      alertThresholds: [50, 80, 100],
+      startsAt: new Date('2026-01-01T00:00:00.000Z'),
+    },
+  });
 }
 
 async function upsertAccount(

@@ -15,6 +15,11 @@ import {
   createTransactionSchema,
   listTransactionsQuerySchema,
 } from './contracts.js';
+import {
+  createSubscriptionSchema,
+  forecastQuerySchema,
+  listRemindersQuerySchema,
+} from './planning.js';
 
 describe('shared schemas', () => {
   it('accepts SRS workspace roles and transaction types', () => {
@@ -61,6 +66,28 @@ describe('shared schemas', () => {
       }).amountCents,
     ).toBe(1250);
     expect(listTransactionsQuerySchema.parse({})).toEqual({ page: 1, pageSize: 25 });
+  });
+
+  it('parses Phase 3 subscription, reminder, and forecast contracts', () => {
+    expect(
+      createSubscriptionSchema.parse({
+        name: 'Netflix',
+        amountCents: 1299,
+        frequency: 'MONTHLY',
+        startDate: '2026-12-01',
+      }).name,
+    ).toBe('Netflix');
+    expect(() =>
+      createSubscriptionSchema.parse({
+        name: 'Custom',
+        amountCents: 500,
+        frequency: 'CUSTOM',
+        startDate: '2026-12-01',
+      }),
+    ).toThrow();
+    expect(listRemindersQuerySchema.parse({}).status).toBe('ALL');
+    expect(forecastQuerySchema.parse({}).months).toBe(6);
+    expect(() => forecastQuerySchema.parse({ months: 13 })).toThrow();
   });
 });
 
