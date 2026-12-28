@@ -18,6 +18,7 @@ describe('LoginComponent', () => {
     await fixture.whenStable();
 
     const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('app-balance-logo img[alt="Balance"]')).toBeTruthy();
     expect(compiled.querySelector('h1')?.textContent).toContain('Accedi');
     expect(compiled.textContent).toContain('Email');
     expect(compiled.textContent).toContain('Password');

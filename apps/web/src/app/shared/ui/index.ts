@@ -1,3 +1,4 @@
+export { BalanceLogoComponent } from './balance-logo.component';
 export { AmountDisplayComponent } from './amount-display/amount-display.component';
 export { BadgeComponent } from './badge/badge.component';
 export { ButtonComponent } from './button/button.component';
