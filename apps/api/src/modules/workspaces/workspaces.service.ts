@@ -3,6 +3,7 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import {
@@ -16,15 +17,33 @@ import {
 } from '@balance/shared';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { createInvitationToken } from '../auth/auth.tokens.js';
+import { MailService } from '../mail/mail.service.js';
 import { seedDefaultCategories } from './default-categories.js';
 
 const DEFAULT_INVITE_TTL_MS = 7 * 86_400_000;
 const DEFAULT_SHARED_COLOR = '#1D4ED8';
 const DEFAULT_SHARED_ICON = 'users';
 
+export const INVITATION_ERRORS = {
+  personalWorkspace: 'Gli inviti non sono consentiti sui workspace PERSONALI',
+  ownerRole: 'Gli inviti non possono assegnare il ruolo OWNER',
+  adminInvite: 'Solo un OWNER può invitare un ADMIN',
+  expiryInFuture: 'La scadenza dell\'invito deve essere nel futuro',
+  notFound: 'Invito non trovato',
+  alreadyAccepted: 'Invito già accettato',
+  expired: 'Invito scaduto',
+  emailMismatch: 'L\'email dell\'invito non corrisponde all\'utente autenticato',
+  alreadyMember: 'Sei già membro di questo workspace',
+} as const;
+
 @Injectable()
 export class WorkspacesService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly logger = new Logger(WorkspacesService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly mailService: MailService,
+  ) {}
 
   async listForUser(userId: string) {
     const memberships = await this.prisma.workspaceMember.findMany({
@@ -155,15 +174,15 @@ export class WorkspacesService {
       throw new NotFoundException('Workspace not found');
     }
     if (workspace.type === WorkspaceType.PERSONAL) {
-      throw new BadRequestException('Invitations are not allowed on PERSONAL workspaces');
+      throw new BadRequestException(INVITATION_ERRORS.personalWorkspace);
     }
 
     const role = input.role ?? WorkspaceRole.MEMBER;
     if (role === WorkspaceRole.OWNER) {
-      throw new ForbiddenException('Invitations cannot grant the OWNER role');
+      throw new ForbiddenException(INVITATION_ERRORS.ownerRole);
     }
     if (role === WorkspaceRole.ADMIN && actorRole !== WorkspaceRole.OWNER) {
-      throw new ForbiddenException('Only an OWNER can invite an ADMIN');
+      throw new ForbiddenException(INVITATION_ERRORS.adminInvite);
     }
 
     const expiresAt = input.expiresAt
@@ -171,7 +190,7 @@ export class WorkspacesService {
       : new Date(Date.now() + DEFAULT_INVITE_TTL_MS);
 
     if (Number.isNaN(expiresAt.getTime()) || expiresAt.getTime() <= Date.now()) {
-      throw new ConflictException('Invitation expiry must be in the future');
+      throw new ConflictException(INVITATION_ERRORS.expiryInFuture);
     }
 
     const invitation = await this.prisma.workspaceInvitation.create({
@@ -185,7 +204,19 @@ export class WorkspacesService {
       },
     });
 
-    return this.toInvitation(invitation);
+    const created = this.toInvitation(invitation);
+    const email = input.email?.trim();
+    if (email) {
+      await this.sendInvitationEmail({
+        invitedById,
+        workspaceName: workspace.name,
+        email,
+        role: invitation.role,
+        inviteUrl: created.inviteUrl,
+      });
+    }
+
+    return created;
   }
 
   async listInvitations(workspaceId: string) {
@@ -207,16 +238,16 @@ export class WorkspacesService {
     });
 
     if (!invitation) {
-      throw new NotFoundException('Invitation not found');
+      throw new NotFoundException(INVITATION_ERRORS.notFound);
     }
     if (invitation.acceptedAt) {
-      throw new ConflictException('Invitation already accepted');
+      throw new ConflictException(INVITATION_ERRORS.alreadyAccepted);
     }
     if (invitation.expiresAt.getTime() <= Date.now()) {
-      throw new ConflictException('Invitation expired');
+      throw new ConflictException(INVITATION_ERRORS.expired);
     }
     if (invitation.email && invitation.email !== user.email) {
-      throw new ForbiddenException('Invitation email does not match the authenticated user');
+      throw new ForbiddenException(INVITATION_ERRORS.emailMismatch);
     }
 
     const membership = await this.prisma.$transaction(async (tx) => {
@@ -233,12 +264,12 @@ export class WorkspacesService {
       if (claimed.count !== 1) {
         const current = await tx.workspaceInvitation.findUnique({ where: { id: invitation.id } });
         if (!current) {
-          throw new NotFoundException('Invitation not found');
+          throw new NotFoundException(INVITATION_ERRORS.notFound);
         }
         if (current.acceptedAt) {
-          throw new ConflictException('Invitation already accepted');
+          throw new ConflictException(INVITATION_ERRORS.alreadyAccepted);
         }
-        throw new ConflictException('Invitation expired');
+        throw new ConflictException(INVITATION_ERRORS.expired);
       }
 
       const existing = await tx.workspaceMember.findUnique({
@@ -250,7 +281,7 @@ export class WorkspacesService {
         },
       });
       if (existing) {
-        throw new ConflictException('Already a member of this workspace');
+        throw new ConflictException(INVITATION_ERRORS.alreadyMember);
       }
 
       return tx.workspaceMember.create({
@@ -267,6 +298,32 @@ export class WorkspacesService {
     });
 
     return this.toSummary(workspace, membership.role);
+  }
+
+  private async sendInvitationEmail(input: {
+    invitedById: string;
+    workspaceName: string;
+    email: string;
+    role: string;
+    inviteUrl: string;
+  }) {
+    try {
+      const inviter = await this.prisma.user.findUnique({
+        where: { id: input.invitedById },
+        select: { name: true },
+      });
+
+      await this.mailService.sendWorkspaceInvitation({
+        to: input.email,
+        workspaceName: input.workspaceName,
+        role: input.role,
+        inviterName: inviter?.name,
+        inviteUrl: input.inviteUrl,
+      });
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      this.logger.warn(`Failed to send workspace invitation email: ${detail}`);
+    }
   }
 
   private async requireMember(workspaceId: string, memberId: string) {

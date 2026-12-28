@@ -4,6 +4,7 @@ import {
   Delete,
   Get,
   HttpCode,
+  HttpStatus,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -74,6 +75,7 @@ export class WorkspacesController {
   }
 
   @Post('invitations/:token/accept')
+  @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ type: WorkspaceSummaryDto })
   acceptInvitation(@CurrentUser() user: AuthenticatedUser, @Param('token') token: string) {
     return this.workspacesService.acceptInvitation(token, user);
