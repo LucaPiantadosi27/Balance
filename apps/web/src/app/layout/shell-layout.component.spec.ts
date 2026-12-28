@@ -26,7 +26,10 @@ describe('ShellLayoutComponent', () => {
     await fixture.whenStable();
 
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('Balance');
+    const logos = compiled.querySelectorAll('app-balance-logo img');
+    expect(logos.length).toBeGreaterThan(0);
+    expect(compiled.querySelector('img[alt="Balance"]')).toBeTruthy();
+    expect(compiled.querySelector('a[href="/dashboard"] app-balance-logo')).toBeTruthy();
     expect(compiled.textContent).toContain('Dashboard');
     expect(compiled.textContent).toContain('Transazioni');
     expect(compiled.textContent).toContain('Spese condivise');

@@ -2,18 +2,9 @@
   <aside
     class="fixed inset-y-0 left-0 z-30 hidden w-72 flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-5 lg:flex"
   >
-    <div class="mb-5 flex items-center gap-3 px-1">
-      <span
-        class="flex h-10 w-10 items-center justify-center rounded-2xl bg-[var(--color-accent)] text-sm font-bold text-[var(--color-on-accent)]"
-        aria-hidden="true"
-      >
-        B
-      </span>
-      <div>
-        <p class="text-lg font-semibold tracking-tight">{{ appName }}</p>
-        <p class="text-xs text-[var(--text-muted)]">Finanze personali e condivise</p>
-      </div>
-    </div>
+    <a routerLink="/dashboard" class="mb-5 inline-flex items-center px-1" aria-label="Balance">
+      <app-balance-logo variant="full" size="md" />
+    </a>
 
     <balance-workspace-switcher />
 
@@ -85,6 +76,9 @@
     <header
       class="sticky top-0 z-20 flex items-center gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 lg:hidden"
     >
+      <a routerLink="/dashboard" class="inline-flex shrink-0 items-center" aria-label="Balance">
+        <app-balance-logo variant="icon" size="sm" />
+      </a>
       <div class="min-w-0 flex-1">
         <balance-workspace-switcher />
       </div>
