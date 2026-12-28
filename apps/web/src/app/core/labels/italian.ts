@@ -1,7 +1,10 @@
 import {
   AccountType,
+  BudgetPeriod,
   CategoryKind,
+  ReminderPriority,
   SplitShareType,
+  SubscriptionFrequency,
   TransactionStatus,
   TransactionType,
   WorkspaceRole,
@@ -52,6 +55,39 @@ export const WORKSPACE_ROLE_LABELS: Record<WorkspaceRole, string> = {
   [WorkspaceRole.MEMBER]: 'Membro',
   [WorkspaceRole.VIEWER]: 'Visualizzatore',
 };
+
+export const SUBSCRIPTION_FREQUENCY_LABELS: Record<SubscriptionFrequency, string> = {
+  [SubscriptionFrequency.WEEKLY]: 'Settimanale',
+  [SubscriptionFrequency.MONTHLY]: 'Mensile',
+  [SubscriptionFrequency.QUARTERLY]: 'Trimestrale',
+  [SubscriptionFrequency.YEARLY]: 'Annuale',
+  [SubscriptionFrequency.CUSTOM]: 'Personalizzata',
+};
+
+export const SUBSCRIPTION_FREQUENCY_ORDER: SubscriptionFrequency[] = [
+  SubscriptionFrequency.WEEKLY,
+  SubscriptionFrequency.MONTHLY,
+  SubscriptionFrequency.QUARTERLY,
+  SubscriptionFrequency.YEARLY,
+  SubscriptionFrequency.CUSTOM,
+];
+
+export const REMINDER_PRIORITY_LABELS: Record<ReminderPriority, string> = {
+  [ReminderPriority.LOW]: 'Bassa',
+  [ReminderPriority.MEDIUM]: 'Media',
+  [ReminderPriority.HIGH]: 'Alta',
+};
+
+export const BUDGET_PERIOD_LABELS: Record<BudgetPeriod, string> = {
+  [BudgetPeriod.MONTHLY]: 'Mensile',
+  [BudgetPeriod.YEARLY]: 'Annuale',
+};
+
+export const BUDGET_STATUS_LABELS = {
+  OK: 'OK',
+  WARNING: 'Attenzione',
+  EXCEEDED: 'Superato',
+} as const;
 
 export const CATEGORY_ICON_CHOICES = [
   'home',

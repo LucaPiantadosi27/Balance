@@ -48,6 +48,26 @@ export const routes: Routes = [
           import('./features/accounts/accounts.page').then((m) => m.AccountsPage),
       },
       {
+        path: 'subscriptions',
+        loadComponent: () =>
+          import('./features/subscriptions/subscriptions.page').then((m) => m.SubscriptionsPage),
+      },
+      {
+        path: 'reminders',
+        loadComponent: () =>
+          import('./features/reminders/reminders.page').then((m) => m.RemindersPage),
+      },
+      {
+        path: 'budgets',
+        loadComponent: () =>
+          import('./features/budgets/budgets.page').then((m) => m.BudgetsPage),
+      },
+      {
+        path: 'forecast',
+        loadComponent: () =>
+          import('./features/forecast/forecast.page').then((m) => m.ForecastPage),
+      },
+      {
         path: 'settings',
         loadComponent: () =>
           import('./features/settings/settings.page').then((m) => m.SettingsPage),
