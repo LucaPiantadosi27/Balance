@@ -58,6 +58,34 @@ export function readCents(record: Record<string, unknown>, key: string, fallback
   return fallback;
 }
 
+export function readNullableCents(record: Record<string, unknown>, key: string): number | null {
+  const value = record[key];
+  if (value === null || value === undefined) {
+    return null;
+  }
+  if (typeof value === 'number' && Number.isInteger(value) && Number.isSafeInteger(value)) {
+    return value;
+  }
+  if (typeof value === 'string' && /^-?\d+$/.test(value)) {
+    const parsed = Number(value);
+    if (Number.isSafeInteger(parsed)) {
+      return parsed;
+    }
+  }
+  return null;
+}
+
+export function readIntArray(record: Record<string, unknown>, key: string, fallback: number[]): number[] {
+  const value = record[key];
+  if (!Array.isArray(value)) {
+    return [...fallback];
+  }
+  const parsed = value
+    .map((item) => (typeof item === 'number' ? item : Number(item)))
+    .filter((item) => Number.isInteger(item));
+  return parsed.length > 0 ? parsed : [...fallback];
+}
+
 export function readNumber(record: Record<string, unknown>, key: string, fallback = 0): number {
   const value = record[key];
   return typeof value === 'number' && Number.isFinite(value) ? value : fallback;

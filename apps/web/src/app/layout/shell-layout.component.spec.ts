@@ -31,7 +31,12 @@ describe('ShellLayoutComponent', () => {
     expect(compiled.textContent).toContain('Transazioni');
     expect(compiled.textContent).toContain('Spese condivise');
     expect(compiled.textContent).toContain('Conti');
+    expect(compiled.textContent).toContain('Abbonamenti');
+    expect(compiled.textContent).toContain('Scadenze');
+    expect(compiled.textContent).toContain('Budget');
+    expect(compiled.textContent).toContain('Previsioni');
     expect(compiled.textContent).toContain('Impostazioni');
+    expect(compiled.textContent).toContain('Altro');
     expect(compiled.textContent).toContain('+ Nuova spesa');
     expect(compiled.querySelector('balance-workspace-switcher')).toBeTruthy();
   });

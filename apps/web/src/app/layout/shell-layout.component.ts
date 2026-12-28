@@ -47,12 +47,17 @@ export class ShellLayoutComponent {
   protected readonly user = this.authStore.user;
   protected readonly isDark = this.theme.isDark;
   protected readonly userMenuOpen = signal(false);
+  protected readonly moreMenuOpen = signal(false);
 
   protected readonly desktopNav: NavItem[] = [
     { path: '/dashboard', label: 'Dashboard', mobileLabel: 'Dashboard' },
     { path: '/transactions', label: 'Transazioni', mobileLabel: 'Transazioni' },
     { path: '/shared', label: 'Spese condivise', mobileLabel: 'Condivisi' },
     { path: '/accounts', label: 'Conti', mobileLabel: 'Conti' },
+    { path: '/subscriptions', label: 'Abbonamenti', mobileLabel: 'Abbonamenti' },
+    { path: '/reminders', label: 'Scadenze', mobileLabel: 'Scadenze' },
+    { path: '/budgets', label: 'Budget', mobileLabel: 'Budget' },
+    { path: '/forecast', label: 'Previsioni', mobileLabel: 'Previsioni' },
     { path: '/settings', label: 'Impostazioni', mobileLabel: 'Impostazioni' },
   ];
 
@@ -63,6 +68,14 @@ export class ShellLayoutComponent {
     { path: '/accounts', label: 'Conti', mobileLabel: 'Conti' },
   ];
 
+  protected readonly moreNav: NavItem[] = [
+    { path: '/subscriptions', label: 'Abbonamenti', mobileLabel: 'Abbonamenti' },
+    { path: '/reminders', label: 'Scadenze', mobileLabel: 'Scadenze' },
+    { path: '/budgets', label: 'Budget', mobileLabel: 'Budget' },
+    { path: '/forecast', label: 'Previsioni', mobileLabel: 'Previsioni' },
+    { path: '/settings', label: 'Impostazioni', mobileLabel: 'Impostazioni' },
+  ];
+
   protected readonly userInitial = computed(() => {
     const name = this.user()?.name?.trim();
     return name ? name.slice(0, 1).toUpperCase() : 'U';
@@ -70,6 +83,10 @@ export class ShellLayoutComponent {
 
   @HostListener('document:keydown', ['$event'])
   protected onKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape' && this.moreMenuOpen()) {
+      this.closeMoreMenu();
+      return;
+    }
     if (event.key !== 'n' && event.key !== 'N') {
       return;
     }
@@ -93,6 +110,14 @@ export class ShellLayoutComponent {
 
   protected toggleUserMenu(): void {
     this.userMenuOpen.update((value) => !value);
+  }
+
+  protected toggleMoreMenu(): void {
+    this.moreMenuOpen.update((value) => !value);
+  }
+
+  protected closeMoreMenu(): void {
+    this.moreMenuOpen.set(false);
   }
 
   protected openQuickAdd(): void {

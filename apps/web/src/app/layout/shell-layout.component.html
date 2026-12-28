@@ -96,6 +96,15 @@
       >
         {{ isDark() ? 'Chiaro' : 'Scuro' }}
       </button>
+      <button
+        type="button"
+        class="touch-target inline-flex items-center justify-center rounded-xl border border-[var(--border-subtle)] px-3 text-sm font-medium text-[var(--text-secondary)]"
+        [attr.aria-expanded]="moreMenuOpen()"
+        aria-controls="menu-altro"
+        (click)="toggleMoreMenu()"
+      >
+        Altro
+      </button>
     </header>
 
     <main id="contenuto-principale" class="px-4 py-5 pb-36 lg:px-8 lg:py-8 lg:pb-8">
@@ -130,6 +139,48 @@
     </div>
   </nav>
 </div>
+
+@if (moreMenuOpen()) {
+  <div class="fixed inset-0 z-40 lg:hidden">
+    <button
+      type="button"
+      class="absolute inset-0 bg-[var(--overlay)]"
+      aria-label="Chiudi menu Altro"
+      (click)="closeMoreMenu()"
+    ></button>
+    <div
+      id="menu-altro"
+      class="absolute inset-x-0 bottom-0 rounded-t-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[var(--shadow-elevated)]"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="menu-altro-title"
+    >
+      <div class="mb-3 flex items-center justify-between gap-3">
+        <h2 id="menu-altro-title" class="text-base font-semibold">Altro</h2>
+        <button
+          type="button"
+          class="touch-target inline-flex items-center justify-center rounded-xl text-[var(--text-secondary)]"
+          aria-label="Chiudi menu Altro"
+          (click)="closeMoreMenu()"
+        >
+          ✕
+        </button>
+      </div>
+      <nav class="flex flex-col gap-1" aria-label="Navigazione secondaria">
+        @for (item of moreNav; track item.path) {
+          <a
+            [routerLink]="item.path"
+            routerLinkActive="bg-[var(--color-accent-soft)] text-[var(--color-accent)]"
+            class="touch-target flex items-center rounded-xl px-3 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-canvas)]"
+            (click)="closeMoreMenu()"
+          >
+            {{ item.label }}
+          </a>
+        }
+      </nav>
+    </div>
+  </div>
+}
 
 <balance-modal
   title="Nuova spesa"
