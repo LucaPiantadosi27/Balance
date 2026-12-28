@@ -125,12 +125,14 @@ describe.skipIf(!hasDatabase)('Auth and workspaces integration', () => {
     await request(app.getHttpServer())
       .post(`/api/v1/workspaces/invitations/${invitation.body.token}/accept`)
       .set('Authorization', `Bearer ${guest.body.accessToken}`)
-      .expect(201);
+      .expect(200);
 
-    await request(app.getHttpServer())
+    const replay = await request(app.getHttpServer())
       .post(`/api/v1/workspaces/invitations/${invitation.body.token}/accept`)
       .set('Authorization', `Bearer ${guest.body.accessToken}`)
       .expect(409);
+
+    expect(replay.body.message).toBe('Invito già accettato');
 
     await request(app.getHttpServer())
       .get(`/api/v1/workspaces/${created.body.id}`)

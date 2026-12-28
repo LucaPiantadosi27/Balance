@@ -42,7 +42,7 @@ describe.skipIf(!hasDatabase)('Phase 2 finance integration', () => {
     await request(app.getHttpServer())
       .post(`/api/v1/workspaces/invitations/${invitation.body.token}/accept`)
       .set('Authorization', `Bearer ${member.body.accessToken}`)
-      .expect(201);
+      .expect(200);
 
     return { owner, member, workspaceId: created.body.id as string };
   }
@@ -73,11 +73,13 @@ describe.skipIf(!hasDatabase)('Phase 2 finance integration', () => {
       .set('Authorization', `Bearer ${user.body.accessToken}`)
       .expect(200);
 
-    await request(app.getHttpServer())
+    const blocked = await request(app.getHttpServer())
       .post(`/api/v1/workspaces/${workspaces.body[0].id}/invitations`)
       .set('Authorization', `Bearer ${user.body.accessToken}`)
       .send({ role: WorkspaceRole.MEMBER })
       .expect(400);
+
+    expect(blocked.body.message).toBe('Gli inviti non sono consentiti sui workspace PERSONALI');
   });
 
   it('creates accounts, computes transfer balances, splits expenses, and simplifies debts', async () => {

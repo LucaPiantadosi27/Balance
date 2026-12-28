@@ -1,4 +1,11 @@
-import { WorkspaceRole, WorkspaceType } from '@balance/shared';
+import type { WorkspaceRole, WorkspaceType } from '@balance/shared';
+
+const WORKSPACE_TYPE_PERSONAL = 'PERSONAL' as const satisfies WorkspaceType;
+const WORKSPACE_TYPE_SHARED = 'SHARED' as const satisfies WorkspaceType;
+const WORKSPACE_ROLE_OWNER = 'OWNER' as const satisfies WorkspaceRole;
+const WORKSPACE_ROLE_ADMIN = 'ADMIN' as const satisfies WorkspaceRole;
+const WORKSPACE_ROLE_MEMBER = 'MEMBER' as const satisfies WorkspaceRole;
+const WORKSPACE_ROLE_VIEWER = 'VIEWER' as const satisfies WorkspaceRole;
 
 export interface Workspace {
   id: string;
@@ -36,18 +43,18 @@ export function normalizeWorkspace(payload: unknown): Workspace | null {
   }
 
   const workspaceType =
-    type === WorkspaceType.SHARED || type === WorkspaceType.PERSONAL
+    type === WORKSPACE_TYPE_SHARED || type === WORKSPACE_TYPE_PERSONAL
       ? type
-      : WorkspaceType.PERSONAL;
+      : WORKSPACE_TYPE_PERSONAL;
 
   const roleValue = source['role'];
   const role =
-    roleValue === WorkspaceRole.OWNER ||
-    roleValue === WorkspaceRole.ADMIN ||
-    roleValue === WorkspaceRole.MEMBER ||
-    roleValue === WorkspaceRole.VIEWER
+    roleValue === WORKSPACE_ROLE_OWNER ||
+    roleValue === WORKSPACE_ROLE_ADMIN ||
+    roleValue === WORKSPACE_ROLE_MEMBER ||
+    roleValue === WORKSPACE_ROLE_VIEWER
       ? roleValue
-      : WorkspaceRole.MEMBER;
+      : WORKSPACE_ROLE_MEMBER;
 
   return {
     id,

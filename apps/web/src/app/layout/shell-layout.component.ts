@@ -7,13 +7,13 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { APP_NAME } from '@balance/shared';
 import { AuthService } from '../core/auth/auth.service';
 import { AuthStore } from '../core/auth/auth.store';
 import { QuickAddService } from '../core/layout/quick-add.service';
 import { ThemeService } from '../core/theme/theme.service';
 import { WorkspaceSwitcherComponent } from '../core/workspaces/workspace-switcher.component';
 import { QuickAddFormComponent } from '../features/transactions/quick-add-form.component';
+import { BalanceLogoComponent } from '../shared/ui/balance-logo.component';
 import { ButtonComponent } from '../shared/ui/button/button.component';
 import { ModalComponent } from '../shared/ui/modal/modal.component';
 
@@ -33,6 +33,7 @@ interface NavItem {
     ButtonComponent,
     ModalComponent,
     QuickAddFormComponent,
+    BalanceLogoComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './shell-layout.component.html',
@@ -43,7 +44,6 @@ export class ShellLayoutComponent {
   private readonly theme = inject(ThemeService);
   protected readonly quickAdd = inject(QuickAddService);
 
-  protected readonly appName = APP_NAME;
   protected readonly user = this.authStore.user;
   protected readonly isDark = this.theme.isDark;
   protected readonly userMenuOpen = signal(false);

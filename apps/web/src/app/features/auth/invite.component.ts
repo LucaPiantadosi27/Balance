@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { readApiErrorMessage } from '../../core/api/api';
 import { AuthService } from '../../core/auth/auth.service';
 import { AuthStore } from '../../core/auth/auth.store';
 import { WorkspaceStore } from '../../core/workspaces/workspace.store';
@@ -10,6 +9,34 @@ import { CardComponent } from '../../shared/ui/card/card.component';
 import { ErrorStateComponent } from '../../shared/ui/error-state/error-state.component';
 import { SkeletonLoaderComponent } from '../../shared/ui/skeleton-loader/skeleton-loader.component';
 import { AuthLayoutComponent } from './auth-layout.component';
+
+export const INVITE_ACCEPT_ERROR_ALREADY_MEMBER = 'Fai già parte di questo spazio condiviso.';
+export const INVITE_ACCEPT_ERROR_NOT_FOUND = 'Questo invito non esiste o non è più valido.';
+export const INVITE_ACCEPT_ERROR_EXPIRED = 'Questo invito è scaduto o è già stato utilizzato.';
+export const INVITE_ACCEPT_ERROR_FALLBACK =
+  "Non è stato possibile accettare l'invito. Riprova tra poco.";
+
+export function readInviteAcceptErrorStatus(error: unknown): number | null {
+  if (!error || typeof error !== 'object') {
+    return null;
+  }
+  const status = (error as { status?: unknown }).status;
+  return typeof status === 'number' ? status : null;
+}
+
+export function mapInviteAcceptError(error: unknown): string {
+  const status = readInviteAcceptErrorStatus(error);
+  if (status === 409) {
+    return INVITE_ACCEPT_ERROR_ALREADY_MEMBER;
+  }
+  if (status === 404) {
+    return INVITE_ACCEPT_ERROR_NOT_FOUND;
+  }
+  if (status === 410 || status === 400) {
+    return INVITE_ACCEPT_ERROR_EXPIRED;
+  }
+  return INVITE_ACCEPT_ERROR_FALLBACK;
+}
 
 @Component({
   selector: 'balance-invite',
@@ -34,6 +61,7 @@ export class InviteComponent implements OnInit {
   protected readonly loading = signal(true);
   protected readonly accepting = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly alreadyMember = signal(false);
   protected readonly token = signal('');
   protected readonly isAuthenticated = this.authStore.isAuthenticated;
 
@@ -69,11 +97,13 @@ export class InviteComponent implements OnInit {
     }
     this.accepting.set(true);
     this.error.set(null);
+    this.alreadyMember.set(false);
     try {
       await firstValueFrom(this.workspaces.acceptInvitation(this.token()));
       await this.router.navigateByUrl('/dashboard');
     } catch (error) {
-      this.error.set(readApiErrorMessage(error, 'Invito non valido o scaduto.'));
+      this.alreadyMember.set(readInviteAcceptErrorStatus(error) === 409);
+      this.error.set(mapInviteAcceptError(error));
     } finally {
       this.accepting.set(false);
     }
