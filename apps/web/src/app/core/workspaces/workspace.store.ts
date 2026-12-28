@@ -1,6 +1,9 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { WorkspaceType } from '@balance/shared';
+import type { WorkspaceType } from '@balance/shared';
+
+const WORKSPACE_TYPE_PERSONAL = 'PERSONAL' as const satisfies WorkspaceType;
+const WORKSPACE_TYPE_SHARED = 'SHARED' as const satisfies WorkspaceType;
 import { Observable, catchError, map, tap, throwError } from 'rxjs';
 import { API_BASE, unwrapList } from '../api/api';
 import {
@@ -70,7 +73,7 @@ export class WorkspaceStore {
         `${API_BASE}/workspaces`,
         {
           name: payload.name,
-          type: WorkspaceType.SHARED,
+          type: WORKSPACE_TYPE_SHARED,
           color: payload.color ?? '#0f766e',
           icon: payload.icon ?? 'users',
         },
@@ -132,7 +135,7 @@ export class WorkspaceStore {
 
     const stored = this.activeWorkspaceIdSignal() ?? this.readStoredId();
     const storedMatch = stored ? workspaces.find((workspace) => workspace.id === stored) : undefined;
-    const personal = workspaces.find((workspace) => workspace.type === WorkspaceType.PERSONAL);
+    const personal = workspaces.find((workspace) => workspace.type === WORKSPACE_TYPE_PERSONAL);
     const next = storedMatch ?? personal ?? workspaces[0];
     if (!next) {
       return;
