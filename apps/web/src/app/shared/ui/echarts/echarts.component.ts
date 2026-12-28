@@ -9,28 +9,19 @@ import {
   input,
   viewChild,
 } from '@angular/core';
-import { BarChart, LineChart, PieChart } from 'echarts/charts';
-import {
-  GridComponent,
-  LegendComponent,
-  TooltipComponent,
-} from 'echarts/components';
-import * as echarts from 'echarts/core';
-import type { EChartsCoreOption, EChartsType } from 'echarts/core';
-import { CanvasRenderer } from 'echarts/renderers';
+import type { ECharts, EChartsOption } from 'echarts';
 import { ThemeService } from '../../../core/theme/theme.service';
 
-echarts.use([
-  PieChart,
-  BarChart,
-  LineChart,
-  GridComponent,
-  LegendComponent,
-  TooltipComponent,
-  CanvasRenderer,
-]);
+export type BalanceChartOption = EChartsOption;
 
-export type BalanceChartOption = EChartsCoreOption;
+type EchartsModule = typeof import('echarts');
+
+let echartsModulePromise: Promise<EchartsModule> | null = null;
+
+export function loadEchartsModule(): Promise<EchartsModule> {
+  echartsModulePromise ??= import('echarts');
+  return echartsModulePromise;
+}
 
 @Component({
   selector: 'balance-echarts',
@@ -50,23 +41,25 @@ export class EchartsComponent implements AfterViewInit, OnDestroy {
 
   private readonly theme = inject(ThemeService);
   private readonly host = viewChild<ElementRef<HTMLDivElement>>('host');
-  private chart: EChartsType | null = null;
+  private chart: ECharts | null = null;
   private resizeObserver: ResizeObserver | null = null;
   private viewReady = false;
+  private destroyed = false;
+  private renderGeneration = 0;
 
   constructor() {
     effect(() => {
       this.option();
       this.theme.theme();
       if (this.viewReady) {
-        this.render();
+        void this.render();
       }
     });
   }
 
   ngAfterViewInit(): void {
     this.viewReady = true;
-    this.render();
+    void this.render();
     const element = this.host()?.nativeElement;
     if (element && typeof ResizeObserver !== 'undefined') {
       this.resizeObserver = new ResizeObserver(() => this.chart?.resize());
@@ -75,20 +68,34 @@ export class EchartsComponent implements AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.destroyed = true;
+    this.renderGeneration += 1;
     this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
     this.chart?.dispose();
     this.chart = null;
   }
 
-  private render(): void {
+  private async render(): Promise<void> {
+    const generation = ++this.renderGeneration;
     const element = this.host()?.nativeElement;
-    if (!element) {
+    if (!element || this.destroyed) {
       return;
     }
 
     try {
+      const echarts = await loadEchartsModule();
+      if (this.destroyed || generation !== this.renderGeneration) {
+        return;
+      }
+
+      const host = this.host()?.nativeElement;
+      if (!host) {
+        return;
+      }
+
       if (!this.chart) {
-        this.chart = echarts.init(element, undefined, { renderer: 'canvas' });
+        this.chart = echarts.init(host, undefined, { renderer: 'canvas' });
       }
       const reduceMotion =
         typeof window !== 'undefined' &&
