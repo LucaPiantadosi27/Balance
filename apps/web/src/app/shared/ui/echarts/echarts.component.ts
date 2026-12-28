@@ -110,6 +110,14 @@ export class EchartsComponent implements AfterViewInit, OnDestroy {
         },
         { notMerge: true },
       );
+      this.chart.resize();
+      if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(() => {
+          if (!this.destroyed) {
+            this.chart?.resize();
+          }
+        });
+      }
     } catch {
       // Canvas may be unavailable in unit tests; the surrounding page still works.
     }
